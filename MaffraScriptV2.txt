@@ -1,0 +1,64 @@
+//@version=5
+indicator("Sinais de Compra/Venda Final (v7)", overlay=true)
+
+// ==============================
+// Configurações do RSI (ainda calculado, mas não usado na lógica de sinal simplificada)
+// ==============================
+rsiPeriod = 14
+rsiOverbought = 70
+rsiOversold = 30
+rsi = ta.rsi(close, rsiPeriod)
+
+// ==============================
+// Configurações do MACD
+// ==============================
+[macdLine, signalLine, _] = ta.macd(close, 12, 26, 9)
+
+// ==============================
+// Configurações das EMAs (ainda calculadas, mas não usadas na lógica de sinal simplificada)
+// ==============================
+ema20 = ta.ema(close, 20)
+ema200 = ta.ema(close, 200)
+
+// ==============================
+// Identificação dos padrões de candlestick (corrigidos)
+// ==============================
+// Hammer (martelo) → corpo pequeno e sombra inferior longa
+isHammer = (close > open) and ((open - low) > 2 * math.abs(close - open)) and ((high - close) <= math.abs(close - open))
+
+// Shooting Star (estrela cadente) → corpo pequeno e sombra superior longa
+isShootingStar = (open > close) and ((high - open) > 2 * math.abs(open - close)) and ((close - low) <= math.abs(open - close))
+
+// Bullish Engulfing (engolfo de alta)
+isBullishEngulfing = close[1] < open[1] and close > open and close >= open[1] and open <= close[1]
+
+// Bearish Engulfing (engolfo de baixa)
+isBearishEngulfing = close[1] > open[1] and close < open and close <= open[1] and open >= close[1]
+
+// ==============================
+// Lógica de Sinais (simplificada: Candlestick + MACD)
+// ==============================
+var buySignal = false
+var sellSignal = false
+
+// Define um pequeno offset para o posicionamento dos labels
+float offset = (high - low) * 0.1 // 10% da altura da vela
+
+// Sinal de Compra: Padrão de alta E MACD cruzando para cima
+if (isHammer or isBullishEngulfing) and macdLine > signalLine
+    buySignal := true
+    // Posiciona o label um pouco abaixo do mínimo da barra
+    label.new(bar_index, low - offset, "BUY ↑", color=color.green, style=label.style_label_down, textcolor=color.white)
+
+// Sinal de Venda: Padrão de baixa E MACD cruzando para baixo
+if (isShootingStar or isBearishEngulfing) and macdLine < signalLine
+    sellSignal := true
+    // Posiciona o label um pouco acima do máximo da barra
+    label.new(bar_index, high + offset, "SELL ↓", color=color.red, style=label.style_label_up, textcolor=color.white)
+
+// Adiciona uma plotagem invisível para garantir que o indicador seja exibido
+plot(0, title="Plotagem Invisível", color=color.new(color.white, 100)) // Transparência de 100%
+
+// Opcional: plotchar para depuração (descomente para usar)
+// plotchar(buySignal, title="Buy Debug", char=\'B\', location=location.belowbar, color=color.green, size=size.small)
+// plotchar(sellSignal, title="Sell Debug", char=\'S\', location=location.abovebar, color=color.red, size=size.small)
